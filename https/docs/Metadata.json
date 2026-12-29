@@ -1,0 +1,16 @@
+{
+  "format": "wang-api-metadata/1",
+  "entries": [
+    {
+      "id": "wang-doris-https::function:LoadVerified",
+      "en": {
+        "summary": "One bounded direct-BE append over verified native TLS1.3.",
+        "details": "Explicit trusted origin/name/DER, Basic credentials only after trust, no redirects or replay. Inspect commit, visibility and uncertainty."
+      },
+      "zh-CN": {
+        "summary": "通过已验证的原生 TLS1.3 直接向 BE 追加一次有界批次。",
+        "details": "显式信任源、名称及 DER；验证后才发送 Basic 凭据，不重定向或重放。检查提交、可见和不确定状态。"
+      }
+    }
+  ]
+}

@@ -9,3 +9,5 @@ Apache Doris Stream Load 有界请求与回执工具，附带**仅供合成回�
 实际 Mac Wang1.0.10 严格检查、VM/native 各 3/3，独立 TCP 回环 11/11 各通过；无真实 Doris/跨平台/吞吐/生产声明。具体命令、源码锁、官方协议资料和边界见英文 README。
 
 [中文 API](docs/api/zh-CN/index.html) / [English API](docs/api/en/index.html)。
+
+可选 [原生 HTTPS 子包](https/README.md) 已通过 Linux x64 实际合成 TLS1.3 对端14/14，根包无 TLS 依赖；显式信任 CA/名称、无重放和凭据日志，仍未宣称真实 Doris/远程生产验收。

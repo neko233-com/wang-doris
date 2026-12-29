@@ -11,3 +11,4 @@ Read `wang.toml`, `wang.lock`, `src/Lib.wang`, `README.md`, and `PLAN.md`. Depen
 - `wang check . --ownership`; `wang test tests/StreamLoad.test.wang --strict -j 1` and `--strict --native -j 1`; independent `WANG_GATE_COMPILER=wang python3 -B integration/RunLocalPeer.py`. Exact local proof in README, use tiny owned temporary fixtures and cleanup. No GitHub Actions.
 
 - Compiler-backed bilingual API docs: `docs/Metadata.json`, `tools/GenerateApi.py --check`; structural entries not claimed curated.
+- Optional `wang-doris/https` child `LoadVerified` uses separately trusted native TLS1.3 HTTP transport, no root TLS dependency, verified local synthetic peer14/14. Read `https/.agents/skills/wang-doris-https/SKILL.md` for exact four-row lock and safety/limits. No live Doris or remote production claim.
