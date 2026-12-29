@@ -1,0 +1,107 @@
+import http;
+import jsonwire;
+import utf8;
+
+pub class LoadRequest {
+    Ok:bool;
+    Target:string;
+    Headers:Map<string,string>;
+    Error:string;
+}
+pub class LoadResult {
+    Ok:bool;
+    UnknownOutcome:bool;
+    Committed:bool;
+    Visible:bool;
+    HttpStatus:int64;
+    Status:string;
+    TransactionId:int64;
+    TotalRows:int64;
+    LoadedRows:int64;
+    FilteredRows:int64;
+    UnselectedRows:int64;
+    Error:string;
+}
+fn SafeToken(value:string,limit:int32,label:bool)->bool {
+    const raw=value.AsBytes();
+    if (raw.Len()<1 || raw.Len()>limit) {return false;}
+    for i in 0..raw.Len() {
+        const c=raw[i];
+        if (!((c>=65&&c<=90)||(c>=97&&c<=122)||(c>=48&&c<=57)||c==95||(label&&c==45))) {return false;}
+    }
+    return true;
+}
+fn BadRequest(reason:string)->LoadRequest {return new LoadRequest{Ok:false,Target:"",Headers:Map.New(),Error:reason};}
+fn BadResult(reason:string,uncertain:bool,status:int64)->LoadResult {return new LoadResult{Ok:false,UnknownOutcome:uncertain,Committed:false,Visible:false,HttpStatus:status,Status:"",TransactionId:0,TotalRows:0,LoadedRows:0,FilteredRows:0,UnselectedRows:0,Error:reason};}
+
+// @api Prepare a bounded strict direct-BE JSON-lines or CSV append request without credentials. | 准备有界严格的直接 BE JSON Lines 或 CSV 追加请求，不含凭据。
+pub fn PrepareStreamLoad(database:string,table:string,label:string,format:string,serverTimeoutSeconds:int32,body:bytes)->LoadRequest {
+    if (!SafeToken(database,64,false)||!SafeToken(table,64,false)||!SafeToken(label,128,true)) {return BadRequest("invalid_identity");}
+    if (format!="json"&&format!="csv") {return BadRequest("invalid_format");}
+    if (serverTimeoutSeconds<1||serverTimeoutSeconds>60||body.Len()<1||body.Len()>1048576||!utf8.valid(body)) {return BadRequest("invalid_batch");}
+    const headers:Map<string,string> = Map.New();
+    headers.Set("label",label); headers.Set("format",format); headers.Set("strict_mode","true"); headers.Set("max_filter_ratio","0"); headers.Set("timeout",ToString(serverTimeoutSeconds));
+    if (format=="json") {headers.Set("read_json_by_line","true");headers.Set("Content-Type","application/json");}
+    else {headers.Set("column_separator",",");headers.Set("Content-Type","text/csv");}
+    return new LoadRequest{Ok:true,Target:"/api/"+database+"/"+table+"/_stream_load",Headers:headers,Error:""};
+}
+// @api Interpret a complete bounded response; only matched exact labels and canonical success produce confirmed results. | 解释完整有界响应，仅匹配标签与严格成功状态才确认结果。
+pub fn DecodeStreamLoadResponse(status:int64,expectedLabel:string,response:bytes)->LoadResult {
+    if (!SafeToken(expectedLabel,128,true)) {return BadResult("invalid_identity",false,status);}
+    if (status==307||status==308) {return BadResult("redirect_not_followed",true,status);}
+    if (status!=200) {return BadResult("http_failure",true,status);}
+    if (response.Len()<2||response.Len()>65536||!utf8.valid(response)) {return BadResult("invalid_response",true,status);}
+    const scan=jsonwire.scan_unique_keys_window(response,0,response.Len(),65536,1,2048,128);
+    if (!scan.ok || scan.tokens.Len()<2 || scan.tokens.Get(0).kind!="object_start" || scan.tokens.Get(scan.tokens.Len()-1).kind!="object_end") {return BadResult("invalid_response",true,status);}
+    var state="";var label="";var txn:int64=-1;var total:int64=-1;var loaded:int64=-1;var filtered:int64=-1;var unselected:int64=-1;
+    var index:int32=1;
+    while (index<scan.tokens.Len()-1) {
+        if (index+2>=scan.tokens.Len()) {return BadResult("invalid_response",true,status);}
+        const keyToken=scan.tokens.Get(index); const separator=scan.tokens.Get(index+1);const item=scan.tokens.Get(index+2);
+        if (keyToken.kind!="key"||separator.kind!="colon") {return BadResult("invalid_response",true,status);}
+        const decodedKey=jsonwire.decode_string_window(scan.data,keyToken.start,keyToken.end-keyToken.start,65536,256);
+        if (!decodedKey.ok) {return BadResult("invalid_response",true,status);}
+        const key=decodedKey.data.AsString();
+        if (key=="Label"||key=="Status") {
+            if(item.kind!="string"){return BadResult("invalid_response_identity",true,status);}
+            const value=jsonwire.decode_string_window(scan.data,item.start,item.end-item.start,65536,256);
+            if(!value.ok){return BadResult("invalid_response_identity",true,status);}
+            if(key=="Label"){label=value.data.AsString();}else{state=value.data.AsString();}
+        }else if(key=="TxnId"||key=="NumberTotalRows"||key=="NumberLoadedRows"||key=="NumberFilteredRows"||key=="NumberUnselectedRows"){
+            if(item.kind!="number"){return BadResult("invalid_row_counts",true,status);}
+            const value=jsonwire.read_i64_window(scan.data,item.start,item.end-item.start);
+            if(!value.ok||value.value<0){return BadResult("invalid_row_counts",true,status);}
+            if(key=="TxnId"){txn=value.value;}else if(key=="NumberTotalRows"){total=value.value;}else if(key=="NumberLoadedRows"){loaded=value.value;}else if(key=="NumberFilteredRows"){filtered=value.value;}else{unselected=value.value;}
+        }else if(key=="TwoPhaseCommit"){
+            if(item.kind!="false"){
+                if(item.kind!="string"){return BadResult("unsupported_two_phase",true,status);}
+                const value=jsonwire.decode_string_window(scan.data,item.start,item.end-item.start,65536,16);
+                if(!value.ok||value.data.AsString()!="false"){return BadResult("unsupported_two_phase",true,status);}
+            }
+        }
+        index+=3;
+        if(index<scan.tokens.Len()-1){if(scan.tokens.Get(index).kind!="comma"){return BadResult("invalid_response",true,status);}index+=1;}
+    }
+    if(label!=expectedLabel||state==""){return BadResult("invalid_response_identity",true,status);}
+    if (state=="Fail") {const r=BadResult("load_failed",false,status);r.Status=state;return r;}
+    if (state=="Label Already Exists") {const r=BadResult("label_already_exists",true,status);r.Status=state;return r;}
+    if (state!="Success"&&state!="Publish Timeout") {return BadResult("unknown_load_status",true,status);}
+    if (txn<1||total<0||loaded<0||filtered<0||unselected<0||loaded>total||filtered>total-loaded||unselected!=total-loaded-filtered) {return BadResult("invalid_row_counts",true,status);}
+    const clean=filtered==0&&unselected==0;
+    var reason=""; if (!clean) {reason="committed_partial_rows";} else if (state=="Publish Timeout") {reason="visibility_pending";}
+    return new LoadResult{Ok:clean&&state=="Success",UnknownOutcome:false,Committed:true,Visible:state=="Success",HttpStatus:status,Status:state,TransactionId:txn,TotalRows:total,LoadedRows:loaded,FilteredRows:filtered,UnselectedRows:unselected,Error:reason};
+}
+fn LocalEndpoint(endpoint:string)->bool {
+    if (!endpoint.StartsWith("127.0.0.1:")||endpoint.Len()<11||endpoint.Len()>15) {return false;}
+    const suffix=endpoint.Substr(10,endpoint.Len()-10); if (suffix.Len()>1&&suffix.StartsWith("0")) {return false;}
+    var n:int32=0;const raw=suffix.AsBytes();for i in 0..raw.Len(){if(raw[i]<48||raw[i]>57){return false;}n=n*10+raw[i]-48;}return n>0&&n<=65535;
+}
+// @api Send once to a synthetic loopback direct-BE peer with no credentials, redirect, or automatic replay. | 仅向合成回环 BE 端点发送一次，不含凭据、不跟随重定向、不自动重放。
+pub fn LoadLocal(endpoint:string,database:string,table:string,label:string,format:string,body:bytes,serverTimeoutSeconds:int32,timeoutMs:int32,maxResponseBytes:int32)->LoadResult {
+    if (!LocalEndpoint(endpoint)||timeoutMs<1||timeoutMs>60000||maxResponseBytes<1||maxResponseBytes>65536) {return BadResult("invalid_transport_policy",false,0);}
+    const request=PrepareStreamLoad(database,table,label,format,serverTimeoutSeconds,body);
+    if (!request.Ok){return BadResult(request.Error,false,0);}
+    const response=http.FetchBytesBounded("PUT","http://"+endpoint+request.Target,request.Headers,body,endpoint,timeoutMs,maxResponseBytes);
+    if (!response.TransportOk){return BadResult("transport_failure",response.UnknownOutcome,response.Response.Status);}
+    return DecodeStreamLoadResponse(response.Response.Status,label,response.Response.Body);
+}

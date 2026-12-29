@@ -1,0 +1,14 @@
+import "../src/Lib.wang" as doris;
+fn main(){
+    const args=Os.Args();AssertEq(args.Len(),2);const mode=args[0];const endpoint=args[1];
+    const body=(r#"{"id":1,"name":"茶"}"#+"\n").AsBytes();
+    const invalid=doris.LoadLocal(endpoint,"bad/path","events","match-1","json",body,3,100,4096);Assert(!invalid.Ok&&!invalid.UnknownOutcome);
+    var timeout:int32=1500;if(mode=="timeout"){timeout=100;}
+    var cap:int32=4096;if(mode=="overcap"){cap=128;}
+    const result=doris.LoadLocal(endpoint,"game","events","match-1","json",body,3,timeout,cap);
+    if(mode=="ok") {Assert(result.Ok&&result.Committed&&result.Visible&&!result.UnknownOutcome);AssertEq(result.TransactionId,9007199254740993);AssertEq(result.LoadedRows,1);}
+    else if(mode=="pending"){Assert(!result.Ok&&result.Committed&&!result.Visible&&!result.UnknownOutcome);AssertEq(result.Error,"visibility_pending");}
+    else if(mode=="partial"){Assert(!result.Ok&&result.Committed&&result.Visible&&!result.UnknownOutcome);AssertEq(result.Error,"committed_partial_rows");}
+    else if(mode=="fail"){Assert(!result.Ok&&!result.Committed&&!result.UnknownOutcome);AssertEq(result.Error,"load_failed");}
+    else {Assert(!result.Ok&&!result.Committed&&result.UnknownOutcome);}
+}
