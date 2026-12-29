@@ -20,3 +20,5 @@ WANG_GATE_COMPILER=wang python3 -B integration/RunLocalPeer.py
 ```
 
 Actual Mac Wang 1.0.10 compiler SHA256 `b0f1664c7dc80e63d75d9bc056843f7ec85a7c25c75868f59c0381fcb2a8baed`: fresh isolated HTTP source cache, strict package/ordinary fixture, focused VM/native 3/3 each and independent local Python HTTP peer 11/11 each (success, publish timeout, committed partial, known fail, decoded duplicate label, wrong label, exact Int64 overflow, redirect, truncation, cap, deadline), no automatic replay. Git disabled after exact v3 lock. Temporary peer binary and sockets cleaned. No real Doris, external service, TLS, SQL compatibility, throughput, multi-platform or production acceptance claim.
+
+Bilingual API: [English](docs/api/en/index.html) / [简体中文](docs/api/zh-CN/index.html). Compiler inventory9, curated5, structural4. Regenerate or `--check` via `python3 -B tools/GenerateApi.py --wang-root ../wang --wang /path/to/wang`.

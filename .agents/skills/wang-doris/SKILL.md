@@ -9,3 +9,5 @@ Read `wang.toml`, `wang.lock`, `src/Lib.wang`, `README.md`, and `PLAN.md`. Depen
 - `DecodeStreamLoadResponse` reads exact raw bounded JSON lexemes, unique keys, matching label, exact Int64 and counts. Inspect `Committed`, `Visible`, `UnknownOutcome` separately; `Publish Timeout` committed but not yet visible; partial committed never replay; duplicate label requires reconciliation; unknown status not successful.
 - `LoadLocal` only explicit synthetic loopback, one direct BE PUT, no credentials, redirect/retry, response logging or replay. No Expect/continue, TLS, live Doris, real SQL compatibility or large bulk streaming claims. Do not send production credentials or connect externally.
 - `wang check . --ownership`; `wang test tests/StreamLoad.test.wang --strict -j 1` and `--strict --native -j 1`; independent `WANG_GATE_COMPILER=wang python3 -B integration/RunLocalPeer.py`. Exact local proof in README, use tiny owned temporary fixtures and cleanup. No GitHub Actions.
+
+- Compiler-backed bilingual API docs: `docs/Metadata.json`, `tools/GenerateApi.py --check`; structural entries not claimed curated.

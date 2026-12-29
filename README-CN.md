@@ -7,3 +7,5 @@ Apache Doris Stream Load 有界请求与回执工具，附带**仅供合成回�
 - `LoadLocal`：仅 `127.0.0.1:port` 合成直接 BE，单次 PUT，不发送凭据、不跟随重定向、不重试，传输中断或回执歧义返回 `UnknownOutcome`。没有 Expect/continue 或真实流式上传；当前不是生产远程客户端。
 
 实际 Mac Wang1.0.10 严格检查、VM/native 各 3/3，独立 TCP 回环 11/11 各通过；无真实 Doris/跨平台/吞吐/生产声明。具体命令、源码锁、官方协议资料和边界见英文 README。
+
+[中文 API](docs/api/zh-CN/index.html) / [English API](docs/api/en/index.html)。

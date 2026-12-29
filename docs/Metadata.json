@@ -1,0 +1,60 @@
+{
+  "format": "wang-api-metadata/1",
+  "entries": [
+    {
+      "id": "wang-doris::class:LoadRequest",
+      "en": {
+        "summary": "Bounded request planning result.",
+        "details": "Bounded request planning result."
+      },
+      "zh-CN": {
+        "summary": "有界请求规划结果。",
+        "details": "有界请求规划结果。"
+      }
+    },
+    {
+      "id": "wang-doris::class:LoadResult",
+      "en": {
+        "summary": "Inspect confirmed commit, visibility and uncertainty separately; no replay.",
+        "details": "Inspect confirmed commit, visibility and uncertainty separately; no replay."
+      },
+      "zh-CN": {
+        "summary": "分别检查已提交、可见性和不确定状态，不重放。",
+        "details": "分别检查已提交、可见性和不确定状态，不重放。"
+      }
+    },
+    {
+      "id": "wang-doris::function:PrepareStreamLoad",
+      "en": {
+        "summary": "Prepare a bounded strict direct-BE JSON-lines or CSV append request without credentials.",
+        "details": "Prepare a bounded strict direct-BE JSON-lines or CSV append request without credentials."
+      },
+      "zh-CN": {
+        "summary": "准备有界严格的直接 BE JSON Lines 或 CSV 追加请求，不含凭据。",
+        "details": "准备有界严格的直接 BE JSON Lines 或 CSV 追加请求，不含凭据。"
+      }
+    },
+    {
+      "id": "wang-doris::function:DecodeStreamLoadResponse",
+      "en": {
+        "summary": "Interpret a complete bounded response; only matched exact labels and canonical success produce confirmed results.",
+        "details": "Interpret a complete bounded response; only matched exact labels and canonical success produce confirmed results."
+      },
+      "zh-CN": {
+        "summary": "解释完整有界响应，仅匹配标签与严格成功状态才确认结果。",
+        "details": "解释完整有界响应，仅匹配标签与严格成功状态才确认结果。"
+      }
+    },
+    {
+      "id": "wang-doris::function:LoadLocal",
+      "en": {
+        "summary": "Send once to a synthetic loopback direct-BE peer with no credentials, redirect, or automatic replay.",
+        "details": "Send once to a synthetic loopback direct-BE peer with no credentials, redirect, or automatic replay."
+      },
+      "zh-CN": {
+        "summary": "仅向合成回环 BE 端点发送一次，不含凭据、不跟随重定向、不自动重放。",
+        "details": "仅向合成回环 BE 端点发送一次，不含凭据、不跟随重定向、不自动重放。"
+      }
+    }
+  ]
+}
