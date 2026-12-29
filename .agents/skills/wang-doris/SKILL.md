@@ -12,3 +12,5 @@ Read `wang.toml`, `wang.lock`, `src/Lib.wang`, `README.md`, and `PLAN.md`. Depen
 
 - Compiler-backed bilingual API docs: `docs/Metadata.json`, `tools/GenerateApi.py --check`; structural entries not claimed curated.
 - Optional `wang-doris/https` child `LoadVerified` uses separately trusted native TLS1.3 HTTP transport, no root TLS dependency, verified local synthetic peer14/14. Read `https/.agents/skills/wang-doris-https/SKILL.md` for exact four-row lock and safety/limits. No live Doris or remote production claim.
+
+- Official optional HTTPS child actual stock0 native cold14/14 synthetic on amd64 guest, compiler-owned TLS; no external archive/toolchain, Git-only custody. See child exact receipt.
