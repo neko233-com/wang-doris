@@ -23,4 +23,4 @@ Actual Mac Wang 1.0.10 compiler SHA256 `b0f1664c7dc80e63d75d9bc056843f7ec85a7c25
 
 Bilingual API: [English](docs/api/en/index.html) / [简体中文](docs/api/zh-CN/index.html). Compiler inventory9, curated5, structural4. Regenerate or `--check` via `python3 -B tools/GenerateApi.py --wang-root ../wang --wang /path/to/wang`.
 
-Opt-in [native HTTPS direct-BE adapter](https/README.md) reuses root receipt and the reviewed shared TLS HTTP transport. Actual synthetic TLS1.3 Linux x64 peer14/14; no root TLS dependency, direct BE only, no real Doris/cloud or remote production acceptance. Cold exact public package graph separate.
+Opt-in [native HTTPS direct-BE adapter](https/README.md) reuses root receipt and the reviewed shared TLS HTTP transport. Actual synthetic TLS1.3 Linux x64 peer14/14; no root TLS dependency, direct BE only, no real Doris/cloud or remote production acceptance. Exact cold public package graph strict and unchanged lock verified; prior actual native source gate separate.
