@@ -10,7 +10,7 @@ The request uses immediate bounded HTTP/1.1 upload (no `Expect: 100-continue`). 
 
 ## Install and verify
 
-Use `import doris;` in an ordinary project, with `{ git = "https://github.com/neko233-com/wang-doris", branch = "main" }` and lock exact reviewed commits. This source pins `wang-http` `10438542735efc1cada32c6839fe6da36e35032d`. For this repository use `wang get . --install http --commit 10438542735efc1cada32c6839fe6da36e35032d --reachable` to provision the exact source cache; never silently repin.
+Use `import Doris;` in an ordinary project, with `{ git = "https://github.com/neko233-com/wang-doris", branch = "main" }` and lock exact reviewed commits. This source pins `wang-http` `10438542735efc1cada32c6839fe6da36e35032d`. For this repository use `wang get . --install WangHttp --commit 10438542735efc1cada32c6839fe6da36e35032d --reachable` to provision the exact source cache; never silently repin.
 
 ```
 wang check . --ownership
@@ -26,3 +26,7 @@ Bilingual API: [English](docs/api/en/index.html) / [简体中文](docs/api/zh-CN
 Opt-in [native HTTPS direct-BE adapter](https/README.md) reuses root receipt and the reviewed shared TLS HTTP transport. Actual synthetic TLS1.3 Linux x64 peer14/14; no root TLS dependency, direct BE only, no real Doris/cloud or remote production acceptance. Exact cold public package graph strict and unchanged lock verified; prior actual native source gate separate.
 
 Optional [HTTPS child](https/README.md) now has actual bundled stock0 cold native Linux x64 musl synthetic14/14; exact four-row lock, toolchain-free build (Git-only custody), no user archive or real Doris. Historical external-archive receipt remains separate.
+
+## Canonical migration receipt
+
+Current source requires PascalCase aliases `Doris`, `DorisHttps`, `WangHttp`, `WangHttps`. Historical lower-alias dependency examples and old HTTP pins above remain historical proof only; current exact HTTP source efa2511f6d8a63b89f3a1be14b043e4e487c2206. CWANG=0 Mac retirement compiler19f2689062bb: root strict ownership clean, 3/3 existing local synthetic VM tests, optional HTTPS local same-candidate graph 10/308/47 ownership clean. No actual cloud/service or new native/TLS peer acceptance.

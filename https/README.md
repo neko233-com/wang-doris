@@ -29,3 +29,7 @@ wrong CA/name, insecure/auth/table refusal, redirect, overflow, duplicate,
 status/coding/truncated/timeout), no replay. Synthetic credentials only, no
 real Doris or external service. This is stock0 acceptance for the exact native
 consumer, not historical external archive or physical x64 throughput proof.
+
+## Canonical migration receipt
+
+Current source requires PascalCase aliases `Doris`, `DorisHttps`, `WangHttp`, `WangHttps`. Historical lower-alias dependency examples and old HTTP pins above remain historical proof only; current exact HTTP source efa2511f6d8a63b89f3a1be14b043e4e487c2206. CWANG=0 Mac retirement compiler19f2689062bb: root strict ownership clean, 3/3 existing local synthetic VM tests, optional HTTPS local same-candidate graph 10/308/47 ownership clean. No actual cloud/service or new native/TLS peer acceptance.

@@ -1,23 +1,23 @@
-import doris;
-import https;
-import uri;
-import utf8;
+import Doris;
+import WangHttps;
+import Uri;
+import Utf8;
 
-fn Failed(reason:string,uncertain:bool,status:int64)->doris.LoadResult{return new doris.LoadResult{Ok:false,UnknownOutcome:uncertain,Committed:false,Visible:false,HttpStatus:status,Status:"",TransactionId:0,TotalRows:0,LoadedRows:0,FilteredRows:0,UnselectedRows:0,Error:reason};}
+fn Failed(reason:string,uncertain:bool,status:int64)->Doris.LoadResult{return new Doris.LoadResult{Ok:false,UnknownOutcome:uncertain,Committed:false,Visible:false,HttpStatus:status,Status:"",TransactionId:0,TotalRows:0,LoadedRows:0,FilteredRows:0,UnselectedRows:0,Error:reason};}
 fn Credential(value:string,limit:int32,empty:bool)->bool{
-    const bytesValue=value.AsBytes();if((!empty&&bytesValue.Len()==0)||bytesValue.Len()>limit||!utf8.valid(bytesValue)){return false;}
+    const bytesValue=value.AsBytes();if((!empty&&bytesValue.Len()==0)||bytesValue.Len()>limit||!Utf8.valid(bytesValue)){return false;}
     for i in 0..bytesValue.Len(){if(bytesValue[i]<32||bytesValue[i]==127){return false;}}return true;
 }
 // @api Send one bounded direct-BE append over verified native TLS1.3, explicit trusted DNS/IP SAN and Basic credentials, no redirect/replay. | 通过已校验的原生 TLS1.3 向 BE 直接发送一次有界追加，显式信任名称与 CA、Basic 凭据，不重定向或重放。
-pub fn LoadVerified(origin:string,dialEndpoint:string,trustedName:string,caDer:bytes,user:string,password:string,database:string,table:string,label:string,format:string,body:bytes,serverTimeoutSeconds:int32,timeoutMs:int32,maxResponseBytes:int32)->doris.LoadResult{
-    const request=doris.PrepareStreamLoad(database,table,label,format,serverTimeoutSeconds,body);
+pub fn LoadVerified(origin:string,dialEndpoint:string,trustedName:string,caDer:bytes,user:string,password:string,database:string,table:string,label:string,format:string,body:bytes,serverTimeoutSeconds:int32,timeoutMs:int32,maxResponseBytes:int32)->Doris.LoadResult{
+    const request=Doris.PrepareStreamLoad(database,table,label,format,serverTimeoutSeconds,body);
     if(!request.Ok){return Failed(request.Error,false,0);}
     if(origin.Len()<1||origin.Len()>512||dialEndpoint.Len()<1||dialEndpoint.Len()>21||trustedName.Len()<1||trustedName.Len()>253||caDer.Len()<1||caDer.Len()>16384||timeoutMs<1||timeoutMs>60000||maxResponseBytes<1||maxResponseBytes>65536){return Failed("invalid_transport_policy",false,0);}
-    const address=uri.parse(origin);
+    const address=Uri.parse(origin);
     if(!address.ok||address.scheme!="https"||address.host==""||address.path!=""||address.has_query||address.has_fragment||origin.Contains("@")||!Credential(user,256,false)||user.Contains(":")||!Credential(password,4096,true)){return Failed("invalid_endpoint_or_credentials",false,0);}
     const headers=request.Headers;headers.Set("Authorization","Basic "+Crypto.Base64Encode(user+":"+password));
-    const result=https.FetchBytesBounded("PUT",origin+request.Target,headers,body,dialEndpoint,trustedName,caDer,timeoutMs,maxResponseBytes);
+    const result=WangHttps.FetchBytesBounded("PUT",origin+request.Target,headers,body,dialEndpoint,trustedName,caDer,timeoutMs,maxResponseBytes);
     if(!result.TransportOk){return Failed("transport_failure",result.UnknownOutcome,result.Response.Status);}
     if(result.Response.Headers.Has("content-encoding")&&result.Response.Headers.Get("content-encoding").Trim().ToLower()!="identity"){return Failed("unsupported_response_coding",true,result.Response.Status);}
-    return doris.DecodeStreamLoadResponse(result.Response.Status,label,result.Response.Body);
+    return Doris.DecodeStreamLoadResponse(result.Response.Status,label,result.Response.Body);
 }

@@ -5,5 +5,5 @@ entry = "src/Lib.wang"
 description = "Opt-in verified native HTTPS direct BE Doris Stream Load"
 
 [dependencies]
-doris = { git = "https://github.com/neko233-com/wang-doris", branch = "main" }
-https = { git_package = { origin = "https://github.com/neko233-com/wang-http", branch = "main", subdir = "https" } }
+Doris = { git = "https://github.com/neko233-com/wang-doris", branch = "main" }
+WangHttps = { git_package = { origin = "https://github.com/neko233-com/wang-http", branch = "main", subdir = "https" } }

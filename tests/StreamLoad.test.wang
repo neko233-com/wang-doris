@@ -1,32 +1,32 @@
-import "../src/Lib.wang" as doris;
+import "../src/Lib.wang" as Doris;
 fn Response(status:string,extra:string)->bytes {return (r#"{"Status":""#+status+r#"","Label":"match-1","TxnId":9007199254740993,"NumberTotalRows":2,"NumberLoadedRows":2,"NumberFilteredRows":0,"NumberUnselectedRows":0"#+extra+r#"}"#).AsBytes();}
 @Test
 fn StrictRequestShape() {
-    const body=(r#"{"id":1}"#+"\n").AsBytes();const r=doris.PrepareStreamLoad("game","events","match-1","json",3,body);
+    const body=(r#"{"id":1}"#+"\n").AsBytes();const r=Doris.PrepareStreamLoad("game","events","match-1","json",3,body);
     Assert(r.Ok);AssertEq(r.Target,"/api/game/events/_stream_load");AssertEq(r.Headers.Get("label"),"match-1");AssertEq(r.Headers.Get("strict_mode"),"true");AssertEq(r.Headers.Get("max_filter_ratio"),"0");AssertEq(r.Headers.Get("read_json_by_line"),"true");Assert(!r.Headers.Has("Authorization"));
-    const csv=doris.PrepareStreamLoad("game","events","match-2","csv",3,"1,2\n".AsBytes());Assert(csv.Ok);AssertEq(csv.Headers.Get("column_separator"),",");Assert(!csv.Headers.Has("read_json_by_line"));
-    Assert(!doris.PrepareStreamLoad("game/other","events","match-1","json",3,body).Ok);Assert(!doris.PrepareStreamLoad("game","events","bad\r\nheader","json",3,body).Ok);
-    Assert(!doris.PrepareStreamLoad("game","events","match-1","parquet",3,body).Ok);Assert(!doris.PrepareStreamLoad("game","events","match-1","json",0,body).Ok);Assert(!doris.PrepareStreamLoad("game","events","match-1","json",3,Bytes.New(0)).Ok);
-    Assert(!doris.PrepareStreamLoad("game","events","match-1","json",3,Bytes.New(1048577)).Ok);
+    const csv=Doris.PrepareStreamLoad("game","events","match-2","csv",3,"1,2\n".AsBytes());Assert(csv.Ok);AssertEq(csv.Headers.Get("column_separator"),",");Assert(!csv.Headers.Has("read_json_by_line"));
+    Assert(!Doris.PrepareStreamLoad("game/other","events","match-1","json",3,body).Ok);Assert(!Doris.PrepareStreamLoad("game","events","bad\r\nheader","json",3,body).Ok);
+    Assert(!Doris.PrepareStreamLoad("game","events","match-1","parquet",3,body).Ok);Assert(!Doris.PrepareStreamLoad("game","events","match-1","json",0,body).Ok);Assert(!Doris.PrepareStreamLoad("game","events","match-1","json",3,Bytes.New(0)).Ok);
+    Assert(!Doris.PrepareStreamLoad("game","events","match-1","json",3,Bytes.New(1048577)).Ok);
 }
 @Test
 fn ExactReceiptAndPublishTimeout() {
-    const r=doris.DecodeStreamLoadResponse(200,"match-1",Response("Success",r#","TwoPhaseCommit":"false""#));Assert(r.Ok&&r.Committed&&r.Visible&&!r.UnknownOutcome);AssertEq(r.TransactionId,9007199254740993);AssertEq(r.TotalRows,2);
-    const p=doris.DecodeStreamLoadResponse(200,"match-1",Response("Publish Timeout",""));Assert(!p.Ok&&p.Committed&&!p.Visible&&!p.UnknownOutcome);AssertEq(p.Error,"visibility_pending");
-    const partial=doris.DecodeStreamLoadResponse(200,"match-1",r#"{"Status":"Success","Label":"match-1","TxnId":1,"NumberTotalRows":2,"NumberLoadedRows":1,"NumberFilteredRows":1,"NumberUnselectedRows":0}"#.AsBytes());Assert(!partial.Ok&&partial.Committed&&partial.Visible&&!partial.UnknownOutcome);AssertEq(partial.Error,"committed_partial_rows");
-    const fail=doris.DecodeStreamLoadResponse(200,"match-1",Response("Fail",""));Assert(!fail.Ok&&!fail.Committed&&!fail.UnknownOutcome);AssertEq(fail.Error,"load_failed");
-    const existing=doris.DecodeStreamLoadResponse(200,"match-1",Response("Label Already Exists",""));Assert(!existing.Ok&&existing.UnknownOutcome);AssertEq(existing.Error,"label_already_exists");
+    const r=Doris.DecodeStreamLoadResponse(200,"match-1",Response("Success",r#","TwoPhaseCommit":"false""#));Assert(r.Ok&&r.Committed&&r.Visible&&!r.UnknownOutcome);AssertEq(r.TransactionId,9007199254740993);AssertEq(r.TotalRows,2);
+    const p=Doris.DecodeStreamLoadResponse(200,"match-1",Response("Publish Timeout",""));Assert(!p.Ok&&p.Committed&&!p.Visible&&!p.UnknownOutcome);AssertEq(p.Error,"visibility_pending");
+    const partial=Doris.DecodeStreamLoadResponse(200,"match-1",r#"{"Status":"Success","Label":"match-1","TxnId":1,"NumberTotalRows":2,"NumberLoadedRows":1,"NumberFilteredRows":1,"NumberUnselectedRows":0}"#.AsBytes());Assert(!partial.Ok&&partial.Committed&&partial.Visible&&!partial.UnknownOutcome);AssertEq(partial.Error,"committed_partial_rows");
+    const fail=Doris.DecodeStreamLoadResponse(200,"match-1",Response("Fail",""));Assert(!fail.Ok&&!fail.Committed&&!fail.UnknownOutcome);AssertEq(fail.Error,"load_failed");
+    const existing=Doris.DecodeStreamLoadResponse(200,"match-1",Response("Label Already Exists",""));Assert(!existing.Ok&&existing.UnknownOutcome);AssertEq(existing.Error,"label_already_exists");
 }
 @Test
 fn RejectAmbiguousOrMalformedReceipt() {
-    Assert(doris.DecodeStreamLoadResponse(307,"match-1",Bytes.New(0)).UnknownOutcome);
-    Assert(doris.DecodeStreamLoadResponse(200,"other",Response("Success","")).UnknownOutcome);
-    Assert(doris.DecodeStreamLoadResponse(200,"match-1",Response("Success",r#","Label":"match-1""#)).UnknownOutcome);
-    Assert(doris.DecodeStreamLoadResponse(200,"match-1",Response("Success",r#","L\u0061bel":"match-1""#)).UnknownOutcome);
-    Assert(doris.DecodeStreamLoadResponse(200,"match-1",Response("Success",r#","TwoPhaseCommit":true"#)).UnknownOutcome);
-    Assert(doris.DecodeStreamLoadResponse(200,"match-1",Response("Unexpected","")).UnknownOutcome);
-    Assert(doris.DecodeStreamLoadResponse(200,"match-1",r#"{"Status":"Success","Label":"match-1","TxnId":1,"NumberTotalRows":1,"NumberLoadedRows":2,"NumberFilteredRows":0,"NumberUnselectedRows":0}"#.AsBytes()).UnknownOutcome);
-    Assert(doris.DecodeStreamLoadResponse(200,"match-1",r#"{"Status":"Success","Label":"match-1","TxnId":9223372036854775808,"NumberTotalRows":2,"NumberLoadedRows":2,"NumberFilteredRows":0,"NumberUnselectedRows":0}"#.AsBytes()).UnknownOutcome);
-    Assert(doris.DecodeStreamLoadResponse(200,"match-1",Bytes.New(65537)).UnknownOutcome);
-    Assert(!doris.LoadLocal("192.0.2.1:1234","game","events","match-1","json",r#"{}"#.AsBytes(),3,10,4096).UnknownOutcome);
+    Assert(Doris.DecodeStreamLoadResponse(307,"match-1",Bytes.New(0)).UnknownOutcome);
+    Assert(Doris.DecodeStreamLoadResponse(200,"other",Response("Success","")).UnknownOutcome);
+    Assert(Doris.DecodeStreamLoadResponse(200,"match-1",Response("Success",r#","Label":"match-1""#)).UnknownOutcome);
+    Assert(Doris.DecodeStreamLoadResponse(200,"match-1",Response("Success",r#","L\u0061bel":"match-1""#)).UnknownOutcome);
+    Assert(Doris.DecodeStreamLoadResponse(200,"match-1",Response("Success",r#","TwoPhaseCommit":true"#)).UnknownOutcome);
+    Assert(Doris.DecodeStreamLoadResponse(200,"match-1",Response("Unexpected","")).UnknownOutcome);
+    Assert(Doris.DecodeStreamLoadResponse(200,"match-1",r#"{"Status":"Success","Label":"match-1","TxnId":1,"NumberTotalRows":1,"NumberLoadedRows":2,"NumberFilteredRows":0,"NumberUnselectedRows":0}"#.AsBytes()).UnknownOutcome);
+    Assert(Doris.DecodeStreamLoadResponse(200,"match-1",r#"{"Status":"Success","Label":"match-1","TxnId":9223372036854775808,"NumberTotalRows":2,"NumberLoadedRows":2,"NumberFilteredRows":0,"NumberUnselectedRows":0}"#.AsBytes()).UnknownOutcome);
+    Assert(Doris.DecodeStreamLoadResponse(200,"match-1",Bytes.New(65537)).UnknownOutcome);
+    Assert(!Doris.LoadLocal("192.0.2.1:1234","game","events","match-1","json",r#"{}"#.AsBytes(),3,10,4096).UnknownOutcome);
 }

@@ -13,3 +13,7 @@ Apache Doris Stream Load 有界请求与回执工具，附带**仅供合成回�
 可选 [原生 HTTPS 子包](https/README.md) 已通过 Linux x64 实际合成 TLS1.3 对端14/14，根包无 TLS 依赖；显式信任 CA/名称、无重放和凭据日志，仍未宣称真实 Doris/远程生产验收。
 
 可选 [HTTPS 子包](https/README.md) 已实际通过官方 bundled stock0 Linux x64 musl 冷安装原生合成14/14；精确四行锁，构建仅Git源码托管，无用户外部归档/编译器，无真实Doris。历史外部归档回执独立。
+
+## Canonical migration receipt
+
+Current source requires PascalCase aliases `Doris`, `DorisHttps`, `WangHttp`, `WangHttps`. Historical lower-alias dependency examples and old HTTP pins above remain historical proof only; current exact HTTP source efa2511f6d8a63b89f3a1be14b043e4e487c2206. CWANG=0 Mac retirement compiler19f2689062bb: root strict ownership clean, 3/3 existing local synthetic VM tests, optional HTTPS local same-candidate graph 10/308/47 ownership clean. No actual cloud/service or new native/TLS peer acceptance.

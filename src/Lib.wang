@@ -1,6 +1,6 @@
-import http;
-import jsonwire;
-import utf8;
+import WangHttp;
+import JsonWire;
+import Utf8;
 
 pub class LoadRequest {
     Ok:bool;
@@ -38,7 +38,7 @@ fn BadResult(reason:string,uncertain:bool,status:int64)->LoadResult {return new 
 pub fn PrepareStreamLoad(database:string,table:string,label:string,format:string,serverTimeoutSeconds:int32,body:bytes)->LoadRequest {
     if (!SafeToken(database,64,false)||!SafeToken(table,64,false)||!SafeToken(label,128,true)) {return BadRequest("invalid_identity");}
     if (format!="json"&&format!="csv") {return BadRequest("invalid_format");}
-    if (serverTimeoutSeconds<1||serverTimeoutSeconds>60||body.Len()<1||body.Len()>1048576||!utf8.valid(body)) {return BadRequest("invalid_batch");}
+    if (serverTimeoutSeconds<1||serverTimeoutSeconds>60||body.Len()<1||body.Len()>1048576||!Utf8.valid(body)) {return BadRequest("invalid_batch");}
     const headers:Map<string,string> = Map.New();
     headers.Set("label",label); headers.Set("format",format); headers.Set("strict_mode","true"); headers.Set("max_filter_ratio","0"); headers.Set("timeout",ToString(serverTimeoutSeconds));
     if (format=="json") {headers.Set("read_json_by_line","true");headers.Set("Content-Type","application/json");}
@@ -50,8 +50,8 @@ pub fn DecodeStreamLoadResponse(status:int64,expectedLabel:string,response:bytes
     if (!SafeToken(expectedLabel,128,true)) {return BadResult("invalid_identity",false,status);}
     if (status==307||status==308) {return BadResult("redirect_not_followed",true,status);}
     if (status!=200) {return BadResult("http_failure",true,status);}
-    if (response.Len()<2||response.Len()>65536||!utf8.valid(response)) {return BadResult("invalid_response",true,status);}
-    const scan=jsonwire.scan_unique_keys_window(response,0,response.Len(),65536,1,2048,128);
+    if (response.Len()<2||response.Len()>65536||!Utf8.valid(response)) {return BadResult("invalid_response",true,status);}
+    const scan=JsonWire.scan_unique_keys_window(response,0,response.Len(),65536,1,2048,128);
     if (!scan.ok || scan.tokens.Len()<2 || scan.tokens.Get(0).kind!="object_start" || scan.tokens.Get(scan.tokens.Len()-1).kind!="object_end") {return BadResult("invalid_response",true,status);}
     var state="";var label="";var txn:int64=-1;var total:int64=-1;var loaded:int64=-1;var filtered:int64=-1;var unselected:int64=-1;
     var index:int32=1;
@@ -59,23 +59,23 @@ pub fn DecodeStreamLoadResponse(status:int64,expectedLabel:string,response:bytes
         if (index+2>=scan.tokens.Len()) {return BadResult("invalid_response",true,status);}
         const keyToken=scan.tokens.Get(index); const separator=scan.tokens.Get(index+1);const item=scan.tokens.Get(index+2);
         if (keyToken.kind!="key"||separator.kind!="colon") {return BadResult("invalid_response",true,status);}
-        const decodedKey=jsonwire.decode_string_window(scan.data,keyToken.start,keyToken.end-keyToken.start,65536,256);
+        const decodedKey=JsonWire.decode_string_window(scan.data,keyToken.start,keyToken.end-keyToken.start,65536,256);
         if (!decodedKey.ok) {return BadResult("invalid_response",true,status);}
         const key=decodedKey.data.AsString();
         if (key=="Label"||key=="Status") {
             if(item.kind!="string"){return BadResult("invalid_response_identity",true,status);}
-            const value=jsonwire.decode_string_window(scan.data,item.start,item.end-item.start,65536,256);
+            const value=JsonWire.decode_string_window(scan.data,item.start,item.end-item.start,65536,256);
             if(!value.ok){return BadResult("invalid_response_identity",true,status);}
             if(key=="Label"){label=value.data.AsString();}else{state=value.data.AsString();}
         }else if(key=="TxnId"||key=="NumberTotalRows"||key=="NumberLoadedRows"||key=="NumberFilteredRows"||key=="NumberUnselectedRows"){
             if(item.kind!="number"){return BadResult("invalid_row_counts",true,status);}
-            const value=jsonwire.read_i64_window(scan.data,item.start,item.end-item.start);
+            const value=JsonWire.read_i64_window(scan.data,item.start,item.end-item.start);
             if(!value.ok||value.value<0){return BadResult("invalid_row_counts",true,status);}
             if(key=="TxnId"){txn=value.value;}else if(key=="NumberTotalRows"){total=value.value;}else if(key=="NumberLoadedRows"){loaded=value.value;}else if(key=="NumberFilteredRows"){filtered=value.value;}else{unselected=value.value;}
         }else if(key=="TwoPhaseCommit"){
             if(item.kind!="false"){
                 if(item.kind!="string"){return BadResult("unsupported_two_phase",true,status);}
-                const value=jsonwire.decode_string_window(scan.data,item.start,item.end-item.start,65536,16);
+                const value=JsonWire.decode_string_window(scan.data,item.start,item.end-item.start,65536,16);
                 if(!value.ok||value.data.AsString()!="false"){return BadResult("unsupported_two_phase",true,status);}
             }
         }
@@ -101,7 +101,7 @@ pub fn LoadLocal(endpoint:string,database:string,table:string,label:string,forma
     if (!LocalEndpoint(endpoint)||timeoutMs<1||timeoutMs>60000||maxResponseBytes<1||maxResponseBytes>65536) {return BadResult("invalid_transport_policy",false,0);}
     const request=PrepareStreamLoad(database,table,label,format,serverTimeoutSeconds,body);
     if (!request.Ok){return BadResult(request.Error,false,0);}
-    const response=http.FetchBytesBounded("PUT","http://"+endpoint+request.Target,request.Headers,body,endpoint,timeoutMs,maxResponseBytes);
+    const response=WangHttp.FetchBytesBounded("PUT","http://"+endpoint+request.Target,request.Headers,body,endpoint,timeoutMs,maxResponseBytes);
     if (!response.TransportOk){return BadResult("transport_failure",response.UnknownOutcome,response.Response.Status);}
     return DecodeStreamLoadResponse(response.Response.Status,label,response.Response.Body);
 }
