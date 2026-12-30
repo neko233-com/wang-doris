@@ -33,3 +33,8 @@ consumer, not historical external archive or physical x64 throughput proof.
 ## Canonical migration receipt
 
 Current source requires PascalCase aliases `Doris`, `DorisHttps`, `WangHttp`, `WangHttps`. Historical lower-alias dependency examples and old HTTP pins above remain historical proof only; current exact HTTP source efa2511f6d8a63b89f3a1be14b043e4e487c2206. CWANG=0 Mac retirement compiler19f2689062bb: root strict ownership clean, 3/3 existing local synthetic VM tests, optional HTTPS local same-candidate graph 10/308/47 ownership clean. No actual cloud/service or new native/TLS peer acceptance.
+
+## Exact canonical installed receipt
+
+Current immutable public source 9e56b02c99c382f7d29d0470bedb6e524302dd1e, exact application v3 lock 4eccfd7f2db0a1d1bad192fb44ab3ca2cf743093b86ba23f303560f628a58b96 unchanged, strict retirement19f2689 CWANG=0 Git-only PATH with network denied after acquisition: ok: 11 module(s), 309 function(s), 47 struct(s); ownership: ok (single-owner model). No actual live service/new native claim.
+Locked direct package API regenerated: {"curated": 1, "entries": 3, "omittedGlobalDeclarations": 0, "structuralOnly": 2}.
